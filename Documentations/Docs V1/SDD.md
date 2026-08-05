@@ -1,90 +1,69 @@
 # Software Design Document (SDD)
 
-# Project Title
+## Project Title
 
-**Unified Cross-Platform Client Framework for Secure MCP Access with
-Extensible Agent-to-Agent (A2A) Interoperability**
+**Unified Cross-Platform Client Framework for Secure MCP Access with Extensible Agent-to-Agent (A2A) Interoperability**
 
-------------------------------------------------------------------------
+---
 
-# 1. Architectural System Overview
+## 1. Architectural System Overview
 
 The system separates client-side runtime controls, identity
 authorization, tool execution, and cloud synchronization into modular
-components. It abstracts Model Context Protocol (MCP) and Agent-to-Agent
-(A2A) communication from host AI applications.
+components. It abstracts **Model Context Protocol (MCP)** and **Agent-to-Agent (A2A)** communication from host AI applications.
 
-## 1.1 Architectural Stack Mapping
+### 1.1 Architectural Stack Mapping
 
-  -----------------------------------------------------------------------
-  Layer                    Description
-  ------------------------ ----------------------------------------------
-  Client Frontend UI       Cross-platform desktop, web, and mobile
-                           interface
+| Layer | Description |
+| --- | --- |
+| Client Frontend UI | Cross-platform desktop, web, and mobile interface |
+| Local Client Runtime | Python & Node.js engine handling **PKCE**, PRM, keyrings, **LangGraph** |
+| Cloud Backend | **FastAPI** microservice deployed with **Docker** on **AWS ECS** |
+| Storage | OS Keychain + **SQLCipher** encrypted SQLite fallback |
 
-  Local Client Runtime     Python & Node.js engine handling PKCE, PRM,
-                           keyrings, LangGraph
+---
 
-  Cloud Backend            FastAPI microservice deployed with Docker on
-                           AWS ECS
+## 2. Subsystem Module Design
 
-  Storage                  OS Keychain + SQLCipher encrypted SQLite
-                           fallback
-  -----------------------------------------------------------------------
+### 2.1 Module Taxonomy
 
-------------------------------------------------------------------------
+| Module | Name | Technology | Responsibility |
+| --- | --- | --- | --- |
+| SUB-01 | AuthManager | Python, TypeScript | OAuth2.1, **PKCE**, PRM discovery |
+| SUB-02 | SecureKeyringVault | Python, C++ | Keychain integration & encrypted vault |
+| SUB-03 | MCPSessionEngine | Python, Node.js | STDIO & HTTP+SSE transport |
+| SUB-04 | AgentExecutionEngine | Python (**LangGraph**) | Agent execution workflow |
+| SUB-05 | A2ABridgeModule | Python | **A2A** interoperability |
+| SUB-06 | BackendAPIGateway | **FastAPI** | Device sync & registry services |
 
-# 2. Subsystem Module Design
+### 2.2 Class Specifications
 
-## 2.1 Module Taxonomy
+#### AuthManager
 
-  -------------------------------------------------------------------------------------
-  Module        Name                   Technology           Responsibility
-  ------------- ---------------------- -------------------- ---------------------------
-  SUB-01        AuthManager            Python, TypeScript   OAuth2.1, PKCE, PRM
-                                                            discovery
+- `generate_pkce_pair()`
+- `discover_prm_metadata(auth_header)`
+- `verify_pkce_support(as_metadata_uri)`
+- `exchange_code_for_token(auth_code, verifier)`
 
-  SUB-02        SecureKeyringVault     Python, C++          Keychain integration &
-                                                            encrypted vault
+#### SecureKeyringVault
 
-  SUB-03        MCPSessionEngine       Python, Node.js      STDIO & HTTP+SSE transport
+- `store_secret()`
+- `retrieve_secret()`
+- `fallback_local_encrypt()`
 
-  SUB-04        AgentExecutionEngine   Python (LangGraph)   Agent execution workflow
+#### MCPSessionEngine
 
-  SUB-05        A2ABridgeModule        Python               A2A interoperability
+- `connect_stdio()`
+- `connect_sse()`
+- `validate_tool_schema()`
 
-  SUB-06        BackendAPIGateway      FastAPI              Device sync & registry
-                                                            services
-  -------------------------------------------------------------------------------------
+---
 
-## 2.2 Class Specifications
+## 3. Sequence Workflow
 
-### AuthManager
+### PKCE OAuth 2.1 Authentication Flow
 
--   `generate_pkce_pair()`
--   `discover_prm_metadata(auth_header)`
--   `verify_pkce_support(as_metadata_uri)`
--   `exchange_code_for_token(auth_code, verifier)`
-
-### SecureKeyringVault
-
--   `store_secret()`
--   `retrieve_secret()`
--   `fallback_local_encrypt()`
-
-### MCPSessionEngine
-
--   `connect_stdio()`
--   `connect_sse()`
--   `validate_tool_schema()`
-
-------------------------------------------------------------------------
-
-# 3. Sequence Workflow
-
-## PKCE OAuth 2.1 Authentication Flow
-
-``` text
+```text
 Client App               Remote MCP               Authorization Server
 
 1. Tool Request ------------------------------>
@@ -101,50 +80,50 @@ Client App               Remote MCP               Authorization Server
 12. Successful Tool Response <---------------------------
 ```
 
-------------------------------------------------------------------------
+---
 
-# 4. Database Schema
+## 4. Database Schema
 
-## Table: mcp_servers
+### Table: mcp_servers
 
-  Field              Type
-  ------------------ ------------------------------
-  server_id          UUID (PK)
-  server_name        VARCHAR(255)
-  transport_type     STDIO / SSE
-  endpoint_uri       TEXT
-  auth_type          NONE / OAUTH2_PKCE / API_KEY
-  prm_metadata_uri   TEXT
-  is_active          BOOLEAN
-  created_at         TIMESTAMP
+| Field | Type |
+| --- | --- |
+| server_id | UUID (PK) |
+| server_name | VARCHAR(255) |
+| transport_type | STDIO / SSE |
+| endpoint_uri | TEXT |
+| auth_type | NONE / OAUTH2_PKCE / API_KEY |
+| prm_metadata_uri | TEXT |
+| is_active | BOOLEAN |
+| created_at | TIMESTAMP |
 
-## Table: tool_permission_policies
+### Table: tool_permission_policies
 
-  Field              Type
-  ------------------ --------------------------------------------
-  policy_id          UUID (PK)
-  server_id          FK
-  tool_name          VARCHAR(255)
-  execution_policy   ALWAYS_ALLOW / REQUIRE_CONFIRMATION / DENY
-  schema_hash        SHA-256
-  last_validated     TIMESTAMP
+| Field | Type |
+| --- | --- |
+| policy_id | UUID (PK) |
+| server_id | FK |
+| tool_name | VARCHAR(255) |
+| execution_policy | ALWAYS_ALLOW / REQUIRE_CONFIRMATION / DENY |
+| schema_hash | SHA-256 |
+| last_validated | TIMESTAMP |
 
-## Table: active_sessions
+### Table: active_sessions
 
-  Field                       Type
-  --------------------------- -----------
-  session_id                  UUID (PK)
-  server_id                   FK
-  access_token_keyring_ref    VARCHAR
-  refresh_token_keyring_ref   VARCHAR
-  token_expires_at            TIMESTAMP
-  granted_scopes              TEXT
+| Field | Type |
+| --- | --- |
+| session_id | UUID (PK) |
+| server_id | FK |
+| access_token_keyring_ref | VARCHAR |
+| refresh_token_keyring_ref | VARCHAR |
+| token_expires_at | TIMESTAMP |
+| granted_scopes | TEXT |
 
-------------------------------------------------------------------------
+---
 
-# 5. Deployment Architecture
+## 5. Deployment Architecture
 
-``` text
+```text
 LOCAL CLIENT
 ──────────────────────────────────────────────────────────
 UI
@@ -170,25 +149,25 @@ FastAPI Container
  └── Audit Log Service
 ```
 
-------------------------------------------------------------------------
+---
 
-# 6. Error Handling & Recovery
+## 6. Error Handling & Recovery
 
-## HTTP 401 Re-Authentication
+### HTTP 401 Re-Authentication
 
--   Invalidate cached token.
--   Refresh using refresh token.
--   Retry request.
+- Invalidate cached token.
+- Refresh using refresh token.
+- Retry request.
 
-## STDIO Crash Recovery
+### STDIO Crash Recovery
 
--   Restart failed process up to three times.
--   Use exponential backoff.
--   Mark node **DEGRADED** after repeated failure.
+- Restart failed process up to three times.
+- Use exponential backoff.
+- Mark node **DEGRADED** after repeated failure.
 
-## PKCE Failure
+### PKCE Failure
 
--   Reject authorization servers without **S256** support.
--   Return error code **SEC_ERR_PKCE_UNSUPPORTED**.
+- Reject authorization servers without **S256** support.
+- Return error code **SEC_ERR_PKCE_UNSUPPORTED**.
 
-------------------------------------------------------------------------
+---

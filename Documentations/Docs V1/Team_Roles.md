@@ -1,13 +1,12 @@
 # Team Roles, Technical Stack & Resource Responsibility Matrix
 
-# Project Title
+## Project Title
 
-**Unified Cross-Platform Client Framework for Secure MCP Access with
-Extensible Agent-to-Agent (A2A) Interoperability**
+**Unified Cross-Platform Client Framework for Secure MCP Access with Extensible Agent-to-Agent (A2A) Interoperability**
 
-------------------------------------------------------------------------
+---
 
-# 1. Executive Team Composition
+## 1. Executive Team Composition
 
 **Institution:** KJEI's K J College of Engineering & Management
 Research, Pune\
@@ -15,107 +14,111 @@ Research, Pune\
 **Academic Year:** 2026--2027 (Project Review-1)\
 **Guide:** Dr. N.J. Kulkarni
 
-**Project Members** - Om Ravindra Apar (03) - Divya Changedia (17) -
-Falguni Sharma (30) - Somnath Jamadar (50)
+**Project Members**
 
-------------------------------------------------------------------------
+- Om Ravindra Apar (03)
+- Divya Changedia (17)
+- Falguni Sharma (30)
+- Somnath Jamadar (50)
 
-# 2. Person 1 -- AI / ML / MLOps Lead
+---
 
-## Core Stack
+## 2. Person 1 -- AI / ML / MLOps Lead
 
--   LangGraph, LangChain Core, Pydantic
--   Python MCP SDK, A2A SDK
--   Python 3.11+, AsyncIO, WebSockets
--   Docker, AWS ECS, ALB, ECR, CloudWatch
--   PyTest, LangBench
+### Core Stack
 
-## Responsibilities
+- **LangGraph**, LangChain Core, Pydantic
+- Python **MCP** SDK, **A2A** SDK
+- Python 3.11+, AsyncIO, WebSockets
+- **Docker**, **AWS ECS**, ALB, ECR, CloudWatch
+- PyTest, LangBench
 
--   AgentExecutionEngine
--   MCP transport (STDIO & SSE)
--   FastAPI containerization & AWS deployment
--   Phase 2 A2A delegation architecture
+### Responsibilities
 
-------------------------------------------------------------------------
+- AgentExecutionEngine
+- **MCP** transport (STDIO & SSE)
+- **FastAPI** containerization & AWS deployment
+- Phase 2 **A2A** delegation architecture
 
-# 3. Person 2 -- Full-Stack Client Engineer (UI & Systems)
+---
 
-## Core Stack
+## 3. Person 2 -- Full-Stack Client Engineer (UI & Systems)
 
--   Electron / Tauri / Flutter
--   React, TypeScript
--   Tailwind CSS
--   SQLCipher
--   Argon2id
--   AES-256-GCM
--   OS Keychain APIs
--   D3.js / Canvas API
+### Core Stack
 
-## Responsibilities
+- Electron / Tauri / Flutter
+- React, TypeScript
+- Tailwind CSS
+- **SQLCipher**
+- **Argon2id**
+- **AES-256-GCM**
+- OS Keychain APIs
+- D3.js / Canvas API
 
--   Cross-platform UI
--   SecureKeyringVault
--   SQLCipher fallback
--   Human approval dialogs
--   Telemetry dashboard
+### Responsibilities
 
-------------------------------------------------------------------------
+- Cross-platform UI
+- SecureKeyringVault
+- **SQLCipher** fallback
+- Human approval dialogs
+- Telemetry dashboard
 
-# 4. Person 3 -- Backend & Security Engineer
+---
 
-## Core Stack
+## 4. Person 3 -- Backend & Security Engineer
 
--   FastAPI
--   Pydantic
--   HTTPX
--   Redis
--   OAuth 2.1
--   PKCE
--   Keycloak
--   PostgreSQL
--   Cryptography.py
--   OWASP ZAP
--   Bandit
+### Core Stack
 
-## Responsibilities
+- **FastAPI**
+- Pydantic
+- HTTPX
+- Redis
+- **OAuth 2.1**
+- **PKCE**
+- Keycloak
+- PostgreSQL
+- Cryptography.py
+- OWASP ZAP
+- Bandit
 
--   AuthManager
--   OAuth 2.1 & PKCE
--   RFC9728 PRM parser
--   Tool schema validation
--   FastAPI backend
--   Token audience enforcement
+### Responsibilities
 
-------------------------------------------------------------------------
+- AuthManager
+- **OAuth 2.1** & **PKCE**
+- RFC9728 PRM parser
+- Tool schema validation
+- **FastAPI** backend
+- Token audience enforcement
 
-# 5. RACI Matrix
+---
 
-  Activity                 P1    P2    P3
-  ------------------------ ----- ----- -----
-  UI Shell                 C     A/R   I
-  SecureKeyringVault       I     A/R   S
-  SQLCipher Vault          I     A/R   S
-  OAuth & PKCE             S     C     A/R
-  PRM Discovery            S     C     A/R
-  MCP SDK Integration      A/R   S     S
-  LangGraph Engine         A/R   C     I
-  FastAPI & AWS ECS        A/R   S     S
-  Tool Schema Validation   C     S     A/R
-  A2A Integration          A/R   S     S
+## 5. RACI Matrix
+
+| Activity | P1 | P2 | P3 |
+| --- | --- | --- | --- |
+| UI Shell | C | A/R | I |
+| SecureKeyringVault | I | A/R | S |
+| **SQLCipher** Vault | I | A/R | S |
+| OAuth & **PKCE** | S | C | A/R |
+| PRM Discovery | S | C | A/R |
+| **MCP** SDK Integration | A/R | S | S |
+| **LangGraph** Engine | A/R | C | I |
+| **FastAPI** & **AWS ECS** | A/R | S | S |
+| Tool Schema Validation | C | S | A/R |
+| **A2A** Integration | A/R | S | S |
 
 **Legend**
 
--   **A/R** -- Accountable & Responsible
--   **S** -- Support
--   **C** -- Consulted
--   **I** -- Informed
+- **A/R** -- Accountable & Responsible
+- **S** -- Support
+- **C** -- Consulted
+- **I** -- Informed
 
-------------------------------------------------------------------------
+---
 
-# 6. Milestone Ownership
+## 6. Milestone Ownership
 
-``` text
+```text
 Weeks 01–04
 P1 : Architecture & Docker
 P2 : UI Shell & Keyrings
@@ -147,30 +150,30 @@ P2 : Binary Stabilization
 P3 : Penetration Testing
 ```
 
-------------------------------------------------------------------------
+---
 
-# 7. Cross-Team Interfaces
+## 7. Cross-Team Interfaces
 
-## Interface 1
+### Interface 1
 
 **SecureKeyringVault ↔ AuthManager**
 
--   AuthManager exchanges OAuth tokens.
--   SecureKeyringVault stores credentials in OS keychains.
+- AuthManager exchanges OAuth tokens.
+- SecureKeyringVault stores credentials in OS keychains.
 
-## Interface 2
+### Interface 2
 
 **MCPSessionEngine ↔ AgentExecutionEngine**
 
--   MCPSessionEngine validates tool schemas.
--   AgentExecutionEngine consumes sanitized tool definitions.
+- MCPSessionEngine validates tool schemas.
+- AgentExecutionEngine consumes sanitized tool definitions.
 
-## Interface 3
+### Interface 3
 
 **Client UI ↔ FastAPI Backend**
 
--   HTTPS API for configuration sync.
--   Encrypted audit log upload.
--   Pydantic schema validation.
+- HTTPS API for configuration sync.
+- Encrypted audit log upload.
+- Pydantic schema validation.
 
-------------------------------------------------------------------------
+---

@@ -1,26 +1,23 @@
 # AI Central Memory Architecture & System Prompt Governance Specification
 
-# Project Title
+## Project Title
 
-**Unified Cross-Platform Client Framework for Secure MCP Access with
-Extensible Agent-to-Agent (A2A) Interoperability**
+**Unified Cross-Platform Client Framework for Secure MCP Access with Extensible Agent-to-Agent (A2A) Interoperability**
 
-------------------------------------------------------------------------
+---
 
-# 1. Architectural Role & Overview
+## 1. Architectural Role & Overview
 
 The **Central Memory Module (`memory.md`)** governs the
-AgentExecutionEngine by defining system prompts, operational guardrails,
-context budgeting, and state persistence. It separates ephemeral runtime
-state from persistent encrypted memory to maintain continuity while
-preventing prompt injection, unauthorized tool execution, and credential
-leakage.
+AgentExecutionEngine by defining system prompts, operational guardrails, context budgeting, and state persistence.
 
-------------------------------------------------------------------------
+It separates ephemeral runtime state from persistent encrypted memory to maintain continuity while preventing prompt injection, unauthorized tool execution, and credential leakage.
 
-# 2. Dual-Tier Memory Taxonomy
+---
 
-``` text
+## 2. Dual-Tier Memory Taxonomy
+
+```text
                  CENTRAL MEMORY
                        │
         ┌──────────────┴──────────────┐
@@ -34,93 +31,77 @@ leakage.
   • Pending parameters          • Audit logs
 ```
 
-  ------------------------------------------------------------------------
-  Memory Tier          Storage         Lifecycle          Contents
-  -------------------- --------------- ------------------ ----------------
-  Ephemeral            LangGraph       Cleared at session Messages,
-                       StateGraph      end                reasoning
-                                                          traces, tool
-                                                          calls
+| Memory Tier | Storage | Lifecycle | Contents |
+| --- | --- | --- | --- |
+| Ephemeral | **LangGraph** StateGraph | Cleared at session end | Messages, reasoning traces, tool calls |
+| Persistent | **SQLCipher** SQLite / Local Vector Store | Retained until user deletion | Preferences, policies, fingerprints |
+| Dynamic Tool Cache | RAM | Refresh on schema updates | Validated **MCP** tool schemas |
+| **A2A** Delegation Buffer | Ephemeral KV Store | Cleared after task completion | Task parameters & attestation tokens |
 
-  Persistent           SQLCipher       Retained until     Preferences,
-                       SQLite / Local  user deletion      policies,
-                       Vector Store                       fingerprints
+---
 
-  Dynamic Tool Cache   RAM             Refresh on schema  Validated MCP
-                                       updates            tool schemas
+## 3. System Prompt Operational Rules
 
-  A2A Delegation       Ephemeral KV    Cleared after task Task parameters
-  Buffer               Store           completion         & attestation
-                                                          tokens
-  ------------------------------------------------------------------------
+### **RULE-MEM-01** --- Restricted Tool Invocation
 
-------------------------------------------------------------------------
+- Invoke only validated tools in the Dynamic Tool Cache.
+- Never invent functions, parameters, or execute arbitrary shell commands.
 
-# 3. System Prompt Operational Rules
+### **RULE-MEM-02** --- Human Approval Protocol
 
-## RULE-MEM-01 --- Restricted Tool Invocation
+- Pause execution when a tool requires confirmation.
+- Emit a structured `ConfirmationRequest`.
+- Resume only after explicit approval.
 
--   Invoke only validated tools in the Dynamic Tool Cache.
--   Never invent functions, parameters, or execute arbitrary shell
-    commands.
+### **RULE-MEM-03** --- Zero Secrets in Context
 
-## RULE-MEM-02 --- Human Approval Protocol
+- Never expose tokens, refresh keys, authorization codes, or private keys in prompts.
+- Reference secure key aliases managed by the transport layer.
 
--   Pause execution when a tool requires confirmation.
--   Emit a structured `ConfirmationRequest`.
--   Resume only after explicit approval.
+### **RULE-MEM-04** --- A2A Context Isolation
 
-## RULE-MEM-03 --- Zero Secrets in Context
+- Create isolated sub-contexts for delegated tasks.
+- Share only required parameters.
+- Exclude user identity, parent history, and unrelated tool definitions.
 
--   Never expose tokens, refresh keys, authorization codes, or private
-    keys in prompts.
--   Reference secure key aliases managed by the transport layer.
+---
 
-## RULE-MEM-04 --- A2A Context Isolation
+## 4. Context Window Allocation
 
--   Create isolated sub-contexts for delegated tasks.
--   Share only required parameters.
--   Exclude user identity, parent history, and unrelated tool
-    definitions.
-
-------------------------------------------------------------------------
-
-# 4. Context Window Allocation
-
-  Allocation   Purpose
-  ------------ -----------------------------------
-  20%          System directives & safety rules
-  30%          Validated tool schemas
-  35%          User dialogue & reasoning history
-  15%          Tool outputs & A2A context buffer
+| Allocation | Purpose |
+| --- | --- |
+| 20% | System directives & safety rules |
+| 30% | Validated tool schemas |
+| 35% | User dialogue & reasoning history |
+| 15% | Tool outputs & **A2A** context buffer |
 
 ### Allocation Strategy
 
--   **20%** -- Pinned system rules (non-evictable)
--   **30%** -- Filtered JSON Schema tool definitions
--   **35%** -- Sliding conversation and reasoning window
--   **15%** -- Tool results and delegated task outputs
+- **20%** -- Pinned system rules (non-evictable)
+- **30%** -- Filtered JSON Schema tool definitions
+- **35%** -- Sliding conversation and reasoning window
+- **15%** -- Tool results and delegated task outputs
 
-------------------------------------------------------------------------
+---
 
-# 5. Memory Recovery & Error Handling
+## 5. Memory Recovery & Error Handling
 
-## ERR_USER_DENIED
+### ERR_USER_DENIED
 
--   Record rejection in short-term memory.
--   Stop repeated prompts.
--   Seek alternative approaches.
+- Record rejection in short-term memory.
+- Stop repeated prompts.
+- Seek alternative approaches.
 
-## ERR_SCHEMA_INVALID
+### ERR_SCHEMA_INVALID
 
--   Discard malformed or malicious payloads.
--   Log security event.
--   Mark schema as `SUSPECT_SCHEMA`.
+- Discard malformed or malicious payloads.
+- Log security event.
+- Mark schema as `SUSPECT_SCHEMA`.
 
-## Session Flush
+### Session Flush
 
--   Clear RAM-resident short-term memory.
--   Remove A2A attestation tokens.
--   Preserve only encrypted long-term records in SQLCipher.
+- Clear RAM-resident short-term memory.
+- Remove **A2A** attestation tokens.
+- Preserve only encrypted long-term records in **SQLCipher**.
 
-------------------------------------------------------------------------
+---
