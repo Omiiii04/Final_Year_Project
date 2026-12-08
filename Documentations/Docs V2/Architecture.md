@@ -18,22 +18,35 @@
 
 ## 2. System context
 
+**On the user device (TB-1)**
+
 ```mermaid
-flowchart TB
-    subgraph Device["User device (trust boundary TB-1)"]
-        SHELL["Shell: Electron main + React renderer"]
-        CORE["Core: Python sidecar"]
-        STORE[("Vault: OS keyring + SQLCipher fallback")]
-        LOCAL["Local MCP servers (STDIO child processes)"]
-        SHELL -- "Core API: JSON-RPC over socket/pipe" --> CORE
-        CORE --> STORE
-        CORE -- "spawn, stdio" --> LOCAL
-    end
-    CORE -- "HTTPS Streamable HTTP" --> RMCP["Remote MCP servers"]
-    CORE -- "HTTPS OAuth/OIDC" --> AS["Authorization servers"]
-    CORE -. "Enterprise only, HTTPS TLS 1.3" .-> BE["Backend: FastAPI + PostgreSQL"]
-    BE --> KC["Keycloak (OIDC)"]
-    CORE -. "Phase 2, HTTPS" .-> PEER["A2A peer agents"]
+flowchart LR
+    SHELL["Shell<br/>Electron main<br/>+ React renderer"] -->|"Core API: JSON-RPC<br/>over socket or pipe"| CORE["Core<br/>Python sidecar"]
+    CORE --> VAULT[("Vault<br/>OS keyring + SQLCipher fallback")]
+    CORE -->|"STDIO"| LOCAL["Local MCP servers<br/>Spawned child processes"]
+
+    classDef default fill:#263440,stroke:#8293a1,color:#f6f8fa
+    classDef core fill:#164c4a,stroke:#75b4aa,color:#ffffff
+    class CORE core
+    linkStyle default stroke:#788a97,stroke-width:3px
+```
+
+**Network connections from the same Core process**
+
+```mermaid
+flowchart LR
+    CORE["Core<br/>Python sidecar"]
+    CORE --> RMCP["Remote MCP servers<br/>Streamable HTTP over HTTPS"]
+    CORE --> AUTH["Authorization servers<br/>OAuth/OIDC over HTTPS"]
+    CORE -.-> BACKEND["Enterprise backend<br/>FastAPI + PostgreSQL<br/>HTTPS (TLS 1.3)"]
+    BACKEND --> KEYCLOAK["Keycloak<br/>OIDC"]
+    CORE -.-> PEER["A2A peers (Phase 2)<br/>HTTPS"]
+
+    classDef default fill:#263440,stroke:#8293a1,color:#f6f8fa
+    classDef core fill:#164c4a,stroke:#75b4aa,color:#ffffff
+    class CORE core
+    linkStyle default stroke:#788a97,stroke-width:3px
 ```
 
 ## 3. Tiers (V1 four-tier model, updated)
@@ -48,13 +61,9 @@ flowchart TB
 ## 4. Process model & trust boundaries
 
 ```mermaid
-flowchart LR
-    subgraph R["Renderer (sandboxed, no Node)"]
-        UI["React UI"]
-    end
-    subgraph M["Electron main"]
-        BR["IPC bridge + Core supervisor"]
-    end
+flowchart TB
+    UI["Renderer: React UI<br/>(sandboxed, no Node)"]
+    BR["Electron main<br/>IPC bridge + Core supervisor"]
     subgraph C["Core (Python)"]
         API["Core API server"]
         POL["Policy Engine"]
@@ -72,6 +81,11 @@ flowchart LR
     AUTH --> VAULT
     MCP --> AUTH
     POL --> AUD
+    classDef default fill:#263440,stroke:#8293a1,color:#f6f8fa
+    classDef policy fill:#164c4a,stroke:#75b4aa,color:#ffffff
+    class POL policy
+    style C fill:transparent,stroke:#8293a1,stroke-dasharray:5 4
+    linkStyle default stroke:#788a97,stroke-width:3px
 ```
 
 | Boundary | Crossing | Controls |
@@ -119,13 +133,16 @@ sequenceDiagram
     S-->>C: PRM (resource, authorization_servers)
     C->>A: GET AS metadata (RFC 8414 / OIDC)
     A-->>C: metadata (issuer, endpoints, code_challenge_methods_supported)
-    C->>C: issuer equals fetch issuer? S256 present? else SEC_ERR_PKCE_UNSUPPORTED
+    C->>C: verify metadata issuer matches discovery issuer
+    C->>C: require S256 or abort with SEC_ERR_PKCE_UNSUPPORTED
     C->>C: client identity via CIMD, else pre-registered, else DCR (legacy)
     C->>C: generate verifier, S256 challenge, state
     C->>B: open authorization URL with resource, code_challenge, state
     B->>A: user logs in and consents
-    A-->>C: redirect to loopback with code, state, iss
-    C->>C: state ok? iss equals recorded issuer? else SEC_ERR_ISS_MISMATCH
+    A-->>B: redirect to loopback URI
+    B->>C: loopback callback with code, state and optional iss
+    C->>C: validate state
+    C->>C: if iss is present, require issuer match or abort with SEC_ERR_ISS_MISMATCH
     C->>A: token request with code_verifier and resource
     A-->>C: access token (+ refresh token)
     C->>C: audience equals this server? else SEC_ERR_AUDIENCE_MISMATCH
@@ -150,7 +167,7 @@ sequenceDiagram
     P->>P: args validate against schema?
     P->>P: secret scan and redact
     P->>P: policy = ALLOW, PROMPT or DENY
-    alt PROMPT
+    opt PROMPT
         P->>UI: ConfirmationRequest (exact args)
         UI-->>P: approve or deny
     end
